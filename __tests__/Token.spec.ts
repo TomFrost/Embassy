@@ -16,10 +16,10 @@ import { pub, priv } from './fixtures/keys'
 import delay from 'delay'
 
 const testTokenStr =
-  'eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6Imdvb2RLZXkifQ.eyJhdWQiOiJ0ZX' +
-  'N0LWF1ZGllbmNlIiwiaXNzIjoidGVzdC1pc3N1ZXIiLCJzdWIiOiJiYXIiLCJwcm0iOiIiLCJ' +
-  'pYXQiOjE0NjM4ODk0ODYsImV4cCI6MTQ2Mzg4OTQ5MX0.W6Ulky7iGnCp9OGtbVzm_Bdz-FOO' +
-  'dL_2UFuaixsPE8FBQxtByG4nBNrUOcaT6_qJ7_tHZNqFfICQM24NzqxxgQ'
+  'eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Imdvb2RLZXkifQ.eyJhdWQiOiJ0ZXN0LWF1ZGll' +
+  'bmNlIiwiaXNzIjoidGVzdC1pc3N1ZXIiLCJzdWIiOiJiYXIiLCJwcm0iOiIiLCJpYXQiOjE0NjM4ODk0' +
+  'ODYsImV4cCI6MTQ2Mzg4OTQ5MX0.jGCfmvY5iUSq1V8BJ_9KYyX6cKFKNwbD_4pyzrYrXAlYmpiD1Zw7' +
+  'U8Hq9XHwg5W8ec3Y06SJElpR-o_PkasV3Q'
 
 const domainScopes = {
   foo: { bar: 0, baz: 1 },
@@ -66,7 +66,7 @@ describe('Token', () => {
     })
     it('throws a TokenParseError if a bad token is passed in', () => {
       const getInst = (opts: TokenOptions) => () => new Token(opts)
-      expect(getInst({ token: 'foo' })).toThrowError(TokenParseError)
+      expect(getInst({ token: 'foo' })).toThrow(TokenParseError)
     })
   })
   describe('options', () => {
@@ -113,12 +113,12 @@ describe('Token', () => {
       await expect(inst.hasScopes(map)).resolves.toBe(false)
     })
     it('fails to grant unknown scopes in a known domain', async () => {
-      await expect(inst.grantScope('foo', 'foo')).rejects.toThrowError(
+      await expect(inst.grantScope('foo', 'foo')).rejects.toThrow(
         ScopeNotFoundError
       )
     })
     it('fails to grant scopes for unknown domains', async () => {
-      await expect(inst.grantScope('bar', 'bar')).rejects.toThrowError(
+      await expect(inst.grantScope('bar', 'bar')).rejects.toThrow(
         ScopeNotFoundError
       )
     })
@@ -126,33 +126,33 @@ describe('Token', () => {
       const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
       inst = new Token({ refreshScopes })
       await inst.grantScope('foo', 'bar')
-      expect(refreshScopes).toBeCalled()
+      expect(refreshScopes).toHaveBeenCalled()
     })
     it('calls a function to refresh scopes on grant', async () => {
       const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
       inst = new Token({ refreshScopes })
       await inst.grantScope('foo', 'bar')
-      expect(refreshScopes).toBeCalled()
+      expect(refreshScopes).toHaveBeenCalled()
     })
     it('calls a function to refresh scopes on revoke', async () => {
       const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
       inst = new Token({ refreshScopes })
       await inst.revokeScope('foo', 'bar')
-      expect(refreshScopes).toBeCalled()
+      expect(refreshScopes).toHaveBeenCalled()
     })
     it('calls a function to refresh scopes via promise on check', async () => {
       const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
       inst = new Token({ refreshScopes })
       await inst.hasScope('foo', 'bar')
-      expect(refreshScopes).toBeCalled()
+      expect(refreshScopes).toHaveBeenCalled()
     })
     it('stores results of last scope refresh for future calls', async () => {
       const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
       inst = new Token({ refreshScopes })
       await inst.hasScope('foo', 'bar')
-      expect(refreshScopes).toBeCalledTimes(1)
+      expect(refreshScopes).toHaveBeenCalledTimes(1)
       await inst.hasScope('foo', 'baz')
-      expect(refreshScopes).toBeCalledTimes(1)
+      expect(refreshScopes).toHaveBeenCalledTimes(1)
     })
     it('does not refresh scopes within refreshScopesAfterMs', async () => {
       let calls = 0
@@ -162,7 +162,7 @@ describe('Token', () => {
       }
       inst = new Token({ refreshScopes })
       await inst.hasScope('foo', 'bar')
-      await expect(inst.hasScope('bar', 'baz')).rejects.toThrowError(
+      await expect(inst.hasScope('bar', 'baz')).rejects.toThrow(
         ScopeNotFoundError
       )
     })
@@ -227,8 +227,7 @@ describe('Token', () => {
       await expect(inst.sign('goodKey')).resolves.toBeDefined()
     })
     it('throws when there is no subject', async () => {
-      const throws = () => inst.sign('goodKey')
-      await expect(throws).rejects.toThrowError(/subject is required/)
+      await expect(inst.sign('goodKey')).rejects.toThrow(/subject is required/)
     })
     it('throws when the key ID is not in the key map', async () => {
       await expect(inst.sign('noKey', { subject: 'foo' })).rejects.toThrow(
@@ -248,7 +247,7 @@ describe('Token', () => {
     it('rejects if the key is corrupt', async () => {
       await expect(
         inst.sign('corruptKey', { subject: 'foo' })
-      ).rejects.toThrowError()
+      ).rejects.toThrow()
     })
     it('calls getPrivateKey when the private key is not found', async () => {
       inst = new Token({
@@ -288,9 +287,9 @@ describe('Token', () => {
       })
       inst = new Token({ getPrivateKey })
       await inst.sign('privAlgo', { subject: 'foo' })
-      expect(getPrivateKey).toBeCalledTimes(1)
+      expect(getPrivateKey).toHaveBeenCalledTimes(1)
       await inst.sign('privAlgo', { subject: 'foo' })
-      expect(getPrivateKey).toBeCalledTimes(1)
+      expect(getPrivateKey).toHaveBeenCalledTimes(1)
     })
     it('supports signing when an exp claim is already set', async () => {
       const now = Math.floor(Date.now() / 1000)
@@ -353,23 +352,23 @@ describe('Token', () => {
       inst = new Token(Object.assign({ token: testTokenStr }, tokenOpts))
       await expect(
         inst.verify({ ignoreExpiration: true, maxAgeSecs: 10 })
-      ).rejects.toThrowError(TokenExpiredError)
+      ).rejects.toThrow(TokenExpiredError)
     })
     it('calls function to get pub key via Promise', async () => {
       const getPublicKey = jest.fn().mockResolvedValue(pub)
       const signed = await inst.sign('goodKey', { subject: 'foo' })
       inst = new Token({ token: signed, getPublicKey })
       await expect(inst.verify()).resolves.toBeTruthy()
-      expect(getPublicKey).toBeCalledTimes(1)
-      expect(getPublicKey).toBeCalledWith('goodKey')
+      expect(getPublicKey).toHaveBeenCalledTimes(1)
+      expect(getPublicKey).toHaveBeenCalledWith('goodKey')
     })
     it('calls function to get pub key synchronously', async () => {
       const getPublicKey = jest.fn().mockReturnValue(pub)
       const signed = await inst.sign('goodKey', { subject: 'foo' })
       inst = new Token({ token: signed, getPublicKey })
       await expect(inst.verify()).resolves.toBeTruthy()
-      expect(getPublicKey).toBeCalledTimes(1)
-      expect(getPublicKey).toBeCalledWith('goodKey')
+      expect(getPublicKey).toHaveBeenCalledTimes(1)
+      expect(getPublicKey).toHaveBeenCalledWith('goodKey')
     })
     it('gets public key when private key already exists', async () => {
       const getPublicKey = jest.fn().mockResolvedValue(pub)
