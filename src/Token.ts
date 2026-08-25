@@ -31,10 +31,10 @@ export class Token {
     domainScopes: {},
     expiresInSecs: 3600
   }
-  private token: string
+  private token?: string
   private domainBlobs: Record<string, Uint8Array> = {}
   public claims: Claims = {}
-  public header: JWTHeader
+  public header?: JWTHeader
 
   /**
    * Creates a new Token.
@@ -49,13 +49,13 @@ export class Token {
     this.opts = { ...this.opts, ...rest }
     if (token) {
       this.token = token
-      const decoded = jwt.decode(token, {
+      const decoded = jwt.decode(token as string, {
         complete: true,
         json: true
       })
       if (!decoded) throw new TokenParseError(`Bad token: ${token}`)
-      this.header = decoded.header
-      this.claims = decoded.payload
+      this.header = decoded.header as JWTHeader
+      this.claims = decoded.payload as Claims
     }
     this.decodeBlobs()
   }
@@ -71,7 +71,9 @@ export class Token {
     domain: string,
     key: string
   ): T | undefined {
-    return this.claims.opt?.[domain]?.[key]
+    const opt = this.claims.opt as
+      Record<string, Record<string, Serializable>> | undefined
+    return opt?.[domain]?.[key] as T | undefined
   }
 
   /**
@@ -259,9 +261,17 @@ export class Token {
    * @param val - The value for the option
    */
   setOption(domain: string, key: string, val: Serializable): void {
-    if (!this.claims.opt) this.claims.opt = {}
-    if (!this.claims.opt[domain]) this.claims.opt[domain] = {}
-    this.claims.opt[domain][key] = val
+    const opt = this.claims.opt as
+      Record<string, Record<string, Serializable>> | undefined
+    if (!opt) {
+      this.claims.opt = {}
+    }
+    const optMap = this.claims.opt as Record<
+      string,
+      Record<string, Serializable>
+    >
+    if (!optMap[domain]) optMap[domain] = {}
+    optMap[domain][key] = val
   }
 
   /**
@@ -289,20 +299,25 @@ export class Token {
     const params: jwt.SignOptions = {
       expiresIn: opts.expiresInSecs || this.opts.expiresInSecs,
       noTimestamp: !!opts.noTimestamp,
-      header: opts.header || {},
       ...(opts.subject && { subject: opts.subject }),
       ...(audience && { audience }),
       ...(issuer && { issuer })
     }
-    params.header['kid'] = kid
+    params.header = {
+      ...(opts.header || {}),
+      kid
+    } as jwt.JwtHeader
     const key = await this.getPrivateKeyDefinition(kid)
+    params.algorithm = key.algorithm as jwt.Algorithm
+    const signingKey = key.privateKey
+
     return new Promise((resolve, reject) => {
-      params.algorithm = key.algorithm as jwt.Algorithm
-      jwt.sign(this.claims, key.privateKey, params, (err, token) => {
+      jwt.sign(this.claims, signingKey as any, params, (err, token) => {
         if (err) return reject(err)
+        if (!token) return reject(new Error('No token returned'))
         this.token = token
-        const decoded = jwt.decode(token, { complete: true })
-        this.header = (decoded as Record<string, any>).header
+        const decoded = jwt.decode(token, { complete: true }) as jwt.Jwt
+        this.header = decoded.header as JWTHeader
         resolve(token)
       })
     })
@@ -335,11 +350,11 @@ export class Token {
       ...(opts.nonce && { nonce: opts.nonce }),
       ...(opts.algorithms && { algorithms: opts.algorithms as jwt.Algorithm[] })
     }
+    const header = this.header as JWTHeader
     const key =
-      opts.key ||
-      (await this.getVerificationKey(this.header.kid, this.header.alg))
+      opts.key || (await this.getVerificationKey(header.kid!, header.alg))
     return new Promise((resolve, reject) => {
-      jwt.verify(this.token, key, params, (err) => {
+      jwt.verify(this.token as string, key, params, (err: Error | null) => {
         if (err) reject(err)
         else resolve(this.claims)
       })
@@ -409,12 +424,20 @@ export class Token {
   private async getPrivateKeyDefinition(
     kid: string
   ): Promise<PrivateKeyDefinition> {
-    const keys = this.opts.keys
+    const keys = this.opts.keys || {}
+    this.opts.keys = keys
     if (!keys[kid]?.privateKey && this.opts.getPrivateKey) {
       const privKeyDef = await this.opts.getPrivateKey(kid)
       if (!keys[kid]) keys[kid] = privKeyDef
-      else keys[kid].privateKey = privKeyDef.privateKey
+      else {
+        keys[kid].privateKey = privKeyDef.privateKey
+        if ((privKeyDef as any).algorithm)
+          keys[kid].algorithm = (privKeyDef as any).algorithm
+      }
     }
+    // If getPrivateKey supplied an algorithm while we only had a public key
+    // stored previously, prefer the algorithm from the private key definition
+    // so signing uses the correct algorithm for the returned private key.
     if (!keys[kid]?.privateKey) {
       throw new KeyNotFoundError(`Private key "${kid}" could not be found`)
     }
@@ -449,7 +472,8 @@ export class Token {
       return privDef.privateKey
     }
     // Asymmetric keys are public keys. Check that next.
-    const keys = this.opts.keys
+    const keys = this.opts.keys || {}
+    this.opts.keys = keys
     if (!keys[kid]?.publicKey && this.opts.getPublicKey) {
       const publicKey = await this.opts.getPublicKey(kid)
       if (!keys[kid]) keys[kid] = { algorithm, publicKey }
@@ -506,15 +530,19 @@ export class Token {
     scope: string,
     noRetry = false
   ): Promise<number> {
-    const map = this.opts.domainScopes[domain] || {}
+    const map = this.opts.domainScopes?.[domain] || {}
     if (!(scope in map)) {
-      const updateAfter = this.scopesLastUpdate + this.opts.refreshScopesAfterMs
+      const updateAfter =
+        this.scopesLastUpdate + (this.opts.refreshScopesAfterMs ?? 0)
       if (noRetry || !this.opts.refreshScopes || Date.now() < updateAfter) {
         throw new ScopeNotFoundError(`Scope does not exist: ${domain}|${scope}`)
       }
       const domainScopes = await this.opts.refreshScopes()
       this.scopesLastUpdate = Date.now()
-      Object.assign(this.opts.domainScopes, domainScopes)
+      Object.assign(
+        this.opts.domainScopes ?? (this.opts.domainScopes = {}),
+        domainScopes
+      )
       return this.getScopeIndex(domain, scope, true)
     }
     return map[scope]

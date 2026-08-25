@@ -65,9 +65,9 @@ export interface ScopeComponents {
   mask: number
 }
 
-export type AsymmetricAlgorithm = typeof asymmetricAlgorithms[number]
+export type AsymmetricAlgorithm = (typeof asymmetricAlgorithms)[number]
 
-export type SymmetricAlgorithm = typeof symmetricAlgorithms[number]
+export type SymmetricAlgorithm = (typeof symmetricAlgorithms)[number]
 
 export type SigningAlgorithm = SymmetricAlgorithm | AsymmetricAlgorithm
 
@@ -106,7 +106,7 @@ export interface ManualClaims {
   iss?: string
   aud?: string
   scope?: string
-  [key: string]: ClaimValue | Record<string, ClaimValue>
+  [key: string]: ClaimValue | Record<string, ClaimValue> | undefined
 }
 
 export interface Claims extends ManualClaims {
@@ -120,7 +120,7 @@ export interface JWTHeader {
   alg: SigningAlgorithm
   typ: 'JWT'
   kid?: string
-  [custom: string]: Serializable
+  [custom: string]: Serializable | undefined
 }
 
 export interface CommonClaimsOptions {

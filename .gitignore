@@ -6,4 +6,12 @@ node_modules
 coverage
 dist
 
+# Stray tsc output next to the TypeScript sources it was compiled from
+src/**/*.js
+src/**/*.d.ts
+src/**/*.js.map
+__tests__/**/*.js
+__tests__/**/*.d.ts
+__tests__/**/*.js.map
+
 .DS_Store

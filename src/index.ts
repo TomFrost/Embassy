@@ -11,6 +11,11 @@ export * from './errors/TokenParseError'
 export {
   asymmetricAlgorithms,
   symmetricAlgorithms,
+  JsonWebTokenError,
+  TokenExpiredError,
+  NotBeforeError
+} from './types'
+export type {
   Serializable,
   ClaimValue,
   DomainScopes,
@@ -26,8 +31,5 @@ export {
   EmbassyOptions,
   TokenOptions,
   TokenSigningOptions,
-  TokenVerificationOptions,
-  JsonWebTokenError,
-  TokenExpiredError,
-  NotBeforeError
+  TokenVerificationOptions
 } from './types'

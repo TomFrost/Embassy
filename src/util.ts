@@ -11,12 +11,15 @@ import { DomainKey, DomainScopes, ScopeLoopFunction } from './types'
  * @returns a map of domains to arrays of scopes within that domain
  */
 export function combinedToDomainScopes(combined: string[]): DomainScopes {
-  const domainScopes: DomainScopes = combined.reduce((acc, str) => {
-    const split = splitCombined(str)
-    if (!acc[split.domain]) acc[split.domain] = []
-    acc[split.domain].push(split.key)
-    return acc
-  }, {})
+  const domainScopes: DomainScopes = combined.reduce<DomainScopes>(
+    (acc, str) => {
+      const split = splitCombined(str)
+      if (!acc[split.domain]) acc[split.domain] = []
+      acc[split.domain].push(split.key)
+      return acc
+    },
+    {}
+  )
   return domainScopes
 }
 

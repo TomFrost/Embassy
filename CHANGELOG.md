@@ -4,7 +4,21 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Development]
 
-Nothing yet!
+### Changed
+
+- Upgraded the minimum supported Node.js version to 24, and updated `jsonwebtoken` to v9
+- Migrated ESLint config to flat config (`eslint.config.js`), removing the now-redundant `.eslintrc.json` and the `eslintIgnore` field in `package.json`
+- Replaced Travis CI with a GitHub Actions workflow (`.github/workflows/ci.yml`); updated the README build badge accordingly
+- Migrated Husky from v4's `package.json`-based hook config to v9's `.husky/` directory
+- Replaced the `delay` dependency (ESM-only as of v6, incompatible with this package's CommonJS test build) with Node's built-in `node:timers/promises`
+- Updated dependencies to their latest compatible versions and resolved outstanding `npm audit` advisories
+
+### Fixed
+
+- Fixed the TypeScript build, which failed under `tsc` because the compiled test files fell outside `rootDir`; build now uses a dedicated `tsconfig.build.json` that compiles `src` only
+- Restored 100% test coverage by removing an unreachable `try`/`catch` around `jwt.sign`'s callback-based error path and adding tests for previously-uncovered option-fallback branches in `Token`
+- Removed stray compiled test artifacts that caused Jest to run the entire suite twice; `testMatch` and `.gitignore` now exclude them
+- Renamed the deprecated `prepublish` script to `prepare`, which was silently breaking `npm install`
 
 ## [v2.0.4] = 2021-08-16
 
