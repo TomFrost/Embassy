@@ -8,6 +8,9 @@ const compat = new FlatCompat({
 })
 
 module.exports = [
+  {
+    ignores: ['dist/**', 'coverage/**', 'docs/**', '.vscode/**']
+  },
   ...compat.extends(
     'eslint:recommended',
     'plugin:@typescript-eslint/eslint-recommended',

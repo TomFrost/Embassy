@@ -7,14 +7,10 @@
     "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "sourceMap": true,
     "target": "es2023",
-    "outDir": "dist",
-    "rootDir": "./src",
-    "sourceRoot": "src",
     "esModuleInterop": true,
-    "declaration": true,
-    "module": "Node16"
+    "module": "Node16",
+    "noEmit": true
   },
   "include": ["./src/**/*.ts", "./__tests__/**/*.ts"],
   "exclude": ["node_modules/**/*", ".vscode/**/*"]

@@ -13,7 +13,8 @@ import {
   TokenParseError
 } from '../src'
 import { pub, priv } from './fixtures/keys'
-import delay from 'delay'
+import jwt from 'jsonwebtoken'
+import { setTimeout as delay } from 'node:timers/promises'
 
 const testTokenStr =
   'eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Imdvb2RLZXkifQ.eyJhdWQiOiJ0ZXN0LWF1ZGll' +
@@ -194,6 +195,18 @@ describe('Token', () => {
       await inst.grantScope('foo|bar')
       await expect(inst.hasScope('foo|bar')).resolves.toBe(true)
     })
+    it('refreshes scopes when refreshScopesAfterMs is undefined', async () => {
+      const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
+      inst = new Token({ refreshScopes, refreshScopesAfterMs: undefined })
+      await expect(inst.hasScope('foo', 'bar')).resolves.toBe(false)
+      expect(refreshScopes).toHaveBeenCalled()
+    })
+    it('refreshes scopes when domainScopes is undefined', async () => {
+      const refreshScopes = jest.fn().mockResolvedValue(domainScopes)
+      inst = new Token({ refreshScopes, domainScopes: undefined })
+      await expect(inst.hasScope('foo', 'bar')).resolves.toBe(false)
+      expect(refreshScopes).toHaveBeenCalled()
+    })
   })
   describe('sign', () => {
     it('signs a token', async () => {
@@ -329,6 +342,40 @@ describe('Token', () => {
         })
       )
     })
+    it('calls getPrivateKey when the keys option is undefined', async () => {
+      inst = new Token({
+        keys: undefined,
+        getPrivateKey: (kid) => {
+          const { privateKey, algorithm } = tokenOpts.keys[kid]
+          return { privateKey, algorithm }
+        }
+      })
+      await expect(
+        inst.sign('privAlgo', { subject: 'foo' })
+      ).resolves.toBeDefined()
+    })
+    it('keeps the stored algorithm when getPrivateKey omits one', async () => {
+      inst = new Token({
+        keys: { privAlgo: { publicKey: pub, algorithm: 'ES256' } },
+        getPrivateKey: () => ({ privateKey: priv }) as any
+      })
+      const signed = await inst.sign('privAlgo', { subject: 'foo' })
+      inst = new Token({ ...tokenOpts, token: signed })
+      await expect(inst.verify({ key: pub })).resolves.toBeTruthy()
+    })
+    it('rejects when signing produces no token', async () => {
+      const signSpy = jest
+        .spyOn(jwt, 'sign')
+        .mockImplementation(((...args: any[]) =>
+          args[3](null, undefined)) as any)
+      try {
+        await expect(inst.sign('goodKey', { subject: 'foo' })).rejects.toThrow(
+          /No token returned/
+        )
+      } finally {
+        signSpy.mockRestore()
+      }
+    })
   })
   describe('verify', () => {
     it('verifies a token using KID in the same instance', async () => {
@@ -368,6 +415,13 @@ describe('Token', () => {
       inst = new Token({ token: signed, getPublicKey })
       await expect(inst.verify()).resolves.toBeTruthy()
       expect(getPublicKey).toHaveBeenCalledTimes(1)
+      expect(getPublicKey).toHaveBeenCalledWith('goodKey')
+    })
+    it('calls getPublicKey when the keys option is undefined', async () => {
+      const getPublicKey = jest.fn().mockResolvedValue(pub)
+      const token = await inst.sign('goodKey', { subject: 'foo' })
+      inst = new Token({ token, keys: undefined, getPublicKey })
+      await expect(inst.verify()).resolves.toBeTruthy()
       expect(getPublicKey).toHaveBeenCalledWith('goodKey')
     })
     it('gets public key when private key already exists', async () => {

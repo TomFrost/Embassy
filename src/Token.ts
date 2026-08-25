@@ -72,8 +72,7 @@ export class Token {
     key: string
   ): T | undefined {
     const opt = this.claims.opt as
-      | Record<string, Record<string, Serializable>>
-      | undefined
+      Record<string, Record<string, Serializable>> | undefined
     return opt?.[domain]?.[key] as T | undefined
   }
 
@@ -263,8 +262,7 @@ export class Token {
    */
   setOption(domain: string, key: string, val: Serializable): void {
     const opt = this.claims.opt as
-      | Record<string, Record<string, Serializable>>
-      | undefined
+      Record<string, Record<string, Serializable>> | undefined
     if (!opt) {
       this.claims.opt = {}
     }
@@ -314,18 +312,14 @@ export class Token {
     const signingKey = key.privateKey
 
     return new Promise((resolve, reject) => {
-      try {
-        jwt.sign(this.claims, signingKey as any, params, (err, token) => {
-          if (err) return reject(err)
-          if (!token) return reject(new Error('No token returned'))
-          this.token = token
-          const decoded = jwt.decode(token, { complete: true }) as jwt.Jwt
-          this.header = decoded.header as JWTHeader
-          resolve(token)
-        })
-      } catch (err) {
-        return reject(err as Error)
-      }
+      jwt.sign(this.claims, signingKey as any, params, (err, token) => {
+        if (err) return reject(err)
+        if (!token) return reject(new Error('No token returned'))
+        this.token = token
+        const decoded = jwt.decode(token, { complete: true }) as jwt.Jwt
+        this.header = decoded.header as JWTHeader
+        resolve(token)
+      })
     })
   }
 
@@ -441,9 +435,6 @@ export class Token {
           keys[kid].algorithm = (privKeyDef as any).algorithm
       }
     }
-    // If getPrivateKey supplied an algorithm while we only had a public key
-    // stored previously, prefer the algorithm from the private key definition
-    // so signing uses the correct algorithm for the returned private key.
     // If getPrivateKey supplied an algorithm while we only had a public key
     // stored previously, prefer the algorithm from the private key definition
     // so signing uses the correct algorithm for the returned private key.
